@@ -1,0 +1,63 @@
+name: Test Audio Filename (multipart)
+
+on:
+  workflow_dispatch:
+    inputs:
+      chat_id:
+        description: '测试 chat_id'
+        required: false
+        default: '8456262466'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload mp3 via multipart with filename=歌名-歌手
+        env:
+          CHAT_ID: ${{ github.event.inputs.chat_id }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CLOUD: https://a6f1e0516773f4d59.app.workbuddy.host
+          SHARE: FXDKTTSSVH
+        run: |
+          set -e
+          echo "=== 1. 搜索并解析直链 ==="
+          URL_JSON=$(curl -s "$CLOUD/api/url?name=%E9%9B%A8%E4%B8%AD%E6%B3%AA&singer=%E6%98%9F%E6%9C%88%E7%BB%84%E5%90%88&sharecode=$SHARE")
+          echo "解析结果: $URL_JSON"
+          REAL=$(echo "$URL_JSON" | python3 -c "import sys,json;print(json.load(sys.stdin).get('url',''))")
+          echo "=== 2. 下载音频 ==="
+          PROXY="$CLOUD/api/audio?u=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$REAL")&sharecode=$SHARE"
+          curl -s "$PROXY" -o song.mp3
+          ls -la song.mp3
+          echo "=== 3. multipart 上传（模拟 Worker 新逻辑）==="
+          echo "先发歌曲信息文本"
+          curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            -d "chat_id=${CHAT_ID}" --data-urlencode "text=🎵 雨中泪
+          👤 星月组合
+          💿 雨中泪" | python3 -c "import sys,json;d=json.load(sys.stdin);print('sendMessage ok=',d.get('ok'))"
+          echo "上传音频，filename=雨中泪 - 星月组合.mp3"
+          curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendAudio" \
+            -F "chat_id=${CHAT_ID}" \
+            -F "audio=@song.mp3;filename=雨中泪 - 星月组合.mp3" \
+            -F "title=雨中泪" \
+            -F "performer=星月组合" > audio_result.json
+          python3 -c "
+          import json
+          d=json.load(open('audio_result.json'))
+          print('sendAudio ok=',d.get('ok'))
+          if d.get('ok'):
+            a=d['result'].get('audio',{})
+            print('title=',a.get('title'))
+            print('performer=',a.get('performer'))
+            print('file_name=',a.get('file_name'))
+            print('mime_type=',a.get('mime_type'))
+          else:
+            print('desc=',d.get('description'))
+          "
+          git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
+          git add audio_result.json
+          git commit -m "filename test result" || echo "no changes"
+          git push || echo "push failed"
