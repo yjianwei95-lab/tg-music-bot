@@ -9,6 +9,9 @@ concurrency:
   group: tg-music-bot
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -20,25 +23,8 @@ jobs:
         with:
           node-version: '20'
 
-      # 恢复 bots 状态（offset / 会话）
-      - name: Restore state
-        uses: actions/cache@v4
-        with:
-          path: |
-            .bot-offset
-            .bot-sessions
-          key: bot-state-v1
-
       - name: Run bot
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node actions-bot.js
-
-      # 保存状态供下次运行
-      - name: Save state
-        uses: actions/cache@v4
-        with:
-          path: |
-            .bot-offset
-            .bot-sessions
-          key: bot-state-v1
