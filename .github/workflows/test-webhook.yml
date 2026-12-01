@@ -1,0 +1,56 @@
+name: Test Webhook E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      chat_id:
+        description: '测试用 chat_id（可选）'
+        required: false
+        default: '8456262466'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send simulated /start to worker webhook
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ github.event.inputs.chat_id }}
+          HOOK_URL: https://tg-music-bot-live.yjianwei-music.workers.dev/webhook
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "=== 构造模拟 update 发给 Worker ==="
+          UPDATE=$(cat <<EOF
+          {
+            "update_id": 999999001,
+            "message": {
+              "message_id": 999999001,
+              "from": {"id": ${CHAT_ID}, "is_bot": false, "first_name": "Test"},
+              "chat": {"id": ${CHAT_ID}, "type": "private"},
+              "date": $(date +%s),
+              "text": "/start"
+            }
+          }
+          EOF
+          )
+          RESP=$(curl -s --max-time 30 -X POST "$HOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "$UPDATE" -w "\n[HTTP %{http_code}]")
+          echo "Worker 响应: $RESP"
+          sleep 5
+          echo "=== 验证 Worker 能否调 Telegram (getMe) ==="
+          curl -s --max-time 20 "https://api.telegram.org/bot${BOT_TOKEN}/getMe"
+          echo ""
+
+          cat > webhook-test.json <<EOF
+          {"workerResponse": "$RESP", "time": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+          EOF
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add webhook-test.json
+          git commit -m "webhook e2e test" || echo "no changes"
+          git push || echo "push failed"
