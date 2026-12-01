@@ -1,8 +1,6 @@
 name: TG Music Bot
 
 on:
-  schedule:
-    - cron: '* * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -27,4 +25,5 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PAT: ${{ secrets.PAT }}
         run: node actions-bot.js
