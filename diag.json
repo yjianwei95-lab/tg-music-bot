@@ -1,14 +1,13 @@
 {
-  "time": "2026-12-01T03:16:13.138Z",
+  "time": "2026-12-01T03:18:10.358Z",
   "steps": [
-    "offset 初始 = 0",
+    "offset 初始 = 763303341",
     "webhookInfo = {\"url\":\"\",\"has_custom_certificate\":false,\"pending_update_count\":2,\"allowed_updates\":[\"message\",\"callback_query\"]}",
     "deleteWebhook = {\"ok\":true,\"result\":true,\"description\":\"Webhook is already deleted\"}",
     "getMe = {\"id\":9100118268,\"is_bot\":true,\"first_name\":\"marry音乐机器人\",\"username\":\"marrymmusic_bot\",\"active_usernames\":[\"marrymmusic_bot\"],\"can_join_groups\":true,\"can_read_all_group_messages\":false,\"supports_inline_queries\":true,\"inline_query_placeholder\":\"输入歌名或歌手，搜索可播放音乐\",\"needs_inline_query_location\":false,\"supports_guest_queries\":false,\"can_connect_to_business\":false,\"has_main_web_app\":false,\"has_topics_enabled\":false,\"has_topic_sidebar\":false,\"allows_users_to_create_topics\":false,\"can_manage_bots\":false,\"supports_join_request_queries\":false}",
-    "getUpdates ok = true | desc =  | 条数 = 2",
-    "已保存状态 offset = 763303341"
+    "getUpdates ok = true | desc =  | 条数 = 0"
   ],
-  "processed": 2,
+  "processed": 0,
   "finalOffset": 763303341,
   "ok": true
 }
