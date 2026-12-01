@@ -91,22 +91,42 @@ async function saveDiag() {
   await ghPut(DIAG_PATH, diag, r.sha)
 }
 
+// GitHub Actions 在海外，直连网易云会返回空；改走已部署在国内云端的网页版搜索接口
+const SEARCH_API = 'https://a6f1e0516773f4d59.app.workbuddy.host/api/search'
 async function search(keyword) {
-  const url = 'https://music.163.com/api/search/get/web?s=' + encodeURIComponent(keyword) + '&type=1&offset=0&limit=8'
-  const j = await request(url, { headers: { Referer: 'https://music.163.com', Cookie: 'appver=2.0.2' } })
-  return (j.result?.songs || []).map((s) => ({
-    name: s.name,
-    singer: (s.artists || []).map((a) => a.name).join('/'),
-    id: s.id,
-  }))
+  // 主：国内云端网页版接口（已验证稳定）
+  try {
+    const j = await request(SEARCH_API + '?kw=' + encodeURIComponent(keyword) + '&sharecode=FXDKTTSSVH', { timeout: 25000 })
+    const songs = j.songs || []
+    log('search(云端) 命中', songs.length)
+    if (songs.length) return songs
+  } catch (e) { log('search(云端)失败', e.message) }
+  // 兜底：海外直连网易云（有时可用）
+  try {
+    const url = 'https://music.163.com/api/search/get/web?s=' + encodeURIComponent(keyword) + '&type=1&offset=0&limit=8'
+    const j = await request(url, { headers: { Referer: 'https://music.163.com', Cookie: 'appver=2.0.2' } })
+    const songs = (j.result?.songs || []).map((s) => ({
+      name: s.name, singer: (s.artists || []).map((a) => a.name).join('/'), id: s.id,
+    }))
+    log('search(网易云直连) 命中', songs.length)
+    return songs
+  } catch (e) { log('search(网易云)失败', e.message) }
+  return []
 }
 
+// 解析：优先走国内云端网页版接口（海外直连这些音乐API常失败）
+const RESOLVE_API = 'https://a6f1e0516773f4d59.app.workbuddy.host/api/url'
 async function resolve(song) {
+  try {
+    const r = await request(RESOLVE_API + '?name=' + encodeURIComponent(song.name) + '&singer=' + encodeURIComponent(song.singer) + '&sharecode=FXDKTTSSVH', { timeout: 25000 })
+    log('resolve(云端)', r && r.url ? '成功' : '无链接')
+    if (r && r.url && /^https?:\/\//i.test(r.url)) return { url: r.url, source: r.source || '五源合一' }
+  } catch (e) { log('resolve(云端)失败', e.message) }
+  // 兜底：海外直连
   const q = encodeURIComponent(song.name + ' ' + song.singer)
   const apis = [
     { url: `https://oiapi.net/api/MiGu_Music?msg=${q}&br=PQ&n=1`, src: '咪咕音乐' },
     { url: `https://oiapi.net/api/Music_163?msg=${q}&quality=128`, src: '网易云' },
-    { url: `https://a.aa.cab/qq.music?msg=${q}&n=1&type=128`, src: 'QQ音乐' },
   ]
   for (const a of apis) {
     try {
