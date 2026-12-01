@@ -35,6 +35,22 @@ function writeDiag(obj) {
   const fs = require('fs')
   fs.writeFileSync('/tmp/audio-diag.json', JSON.stringify(obj, null, 2))
   console.log(JSON.stringify(obj, null, 2))
+  // 写回仓库，便于本地读取
+  const GH = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
+  const REPO = process.env.GITHUB_REPOSITORY
+  if (GH && REPO) {
+    const body = JSON.stringify({
+      message: 'audio test result',
+      content: Buffer.from(JSON.stringify(obj, null, 2)).toString('base64'),
+      branch: 'main',
+    })
+    const req = https.request('https://api.github.com/repos/' + REPO + '/contents/audio-diag.json', {
+      method: 'PUT',
+      headers: { Authorization: 'token ' + GH, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'audio-test' },
+    }, () => {})
+    req.on('error', () => {})
+    req.end(body)
+  }
 }
 
 ;(async () => {
