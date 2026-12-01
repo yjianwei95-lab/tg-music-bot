@@ -2,7 +2,7 @@ name: TG Music Bot
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '* * * * *'
   workflow_dispatch:
 
 concurrency:
