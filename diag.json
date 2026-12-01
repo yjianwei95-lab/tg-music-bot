@@ -1,26 +1,13 @@
 {
-  "time": "2026-12-01T03:22:37.986Z",
+  "time": "2026-12-01T03:22:56.828Z",
   "steps": [
-    "offset 初始 = 763303342",
-    "webhookInfo = {\"url\":\"\",\"has_custom_certificate\":false,\"pending_update_count\":5,\"allowed_updates\":[\"message\",\"callback_query\"]}",
+    "offset 初始 = 763303346",
+    "webhookInfo = {\"url\":\"\",\"has_custom_certificate\":false,\"pending_update_count\":4,\"allowed_updates\":[\"message\",\"callback_query\"]}",
     "deleteWebhook = {\"ok\":true,\"result\":true,\"description\":\"Webhook is already deleted\"}",
     "getMe = {\"id\":9100118268,\"is_bot\":true,\"first_name\":\"marry音乐机器人\",\"username\":\"marrymmusic_bot\",\"active_usernames\":[\"marrymmusic_bot\"],\"can_join_groups\":true,\"can_read_all_group_messages\":false,\"supports_inline_queries\":true,\"inline_query_placeholder\":\"输入歌名或歌手，搜索可播放音乐\",\"needs_inline_query_location\":false,\"supports_guest_queries\":false,\"can_connect_to_business\":false,\"has_main_web_app\":false,\"has_topics_enabled\":false,\"has_topic_sidebar\":false,\"allows_users_to_create_topics\":false,\"can_manage_bots\":false,\"supports_join_request_queries\":false}",
-    "getUpdates ok = true | desc =  | 条数 = 4",
-    "收到回调 data=song:0",
-    "resolve(云端) 成功",
-    "sendMessage -> ok=true chat=8456262466",
-    "收到回调 data=song:0",
-    "resolve(云端) 成功",
-    "sendMessage -> ok=true chat=8456262466",
-    "收到回调 data=song:0",
-    "resolve(云端) 成功",
-    "sendMessage -> ok=true chat=8456262466",
-    "收到回调 data=song:0",
-    "resolve(云端) 成功",
-    "sendMessage -> ok=true chat=8456262466",
-    "已保存状态 offset = 763303346"
+    "getUpdates ok = true | desc =  | 条数 = 0"
   ],
-  "processed": 4,
+  "processed": 0,
   "finalOffset": 763303346,
   "ok": true
 }
