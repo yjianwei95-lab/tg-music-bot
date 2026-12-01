@@ -1,0 +1,6 @@
+{
+  "setWebhook": {"ok":true,"result":true,"description":"Webhook is already set"},
+  "getWebhookInfo": {"ok":true,"result":{"url":"https://tg-music-bot-live.yjianwei-music.workers.dev/webhook","has_custom_certificate":false,"pending_update_count":0,"max_connections":40,"ip_address":"172.67.192.16","allowed_updates":["message","callback_query"]}},
+  "getMe": {"ok":true,"result":{"id":9100118268,"is_bot":true,"first_name":"marry\u97f3\u4e50\u673a\u5668\u4eba","username":"marrymmusic_bot","active_usernames":["marrymmusic_bot"],"can_join_groups":true,"can_read_all_group_messages":false,"supports_inline_queries":true,"inline_query_placeholder":"\u8f93\u5165\u6b4c\u540d\u6216\u6b4c\u624b\uff0c\u641c\u7d22\u53ef\u64ad\u653e\u97f3\u4e50","needs_inline_query_location":false,"supports_guest_queries":false,"can_connect_to_business":false,"has_main_web_app":false,"has_topics_enabled":false,"has_topic_sidebar":false,"allows_users_to_create_topics":false,"can_manage_bots":false,"supports_join_request_queries":false}},
+  "time": "2026-12-01T05:19:33Z"
+}
