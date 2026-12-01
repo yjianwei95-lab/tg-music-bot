@@ -1,0 +1,25 @@
+name: Set Telegram Webhook
+
+on:
+  workflow_dispatch:
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set webhook to Cloudflare Worker
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          HOOK_URL: https://tg-music-bot-live.yjianwei-music.workers.dev/webhook
+        run: |
+          echo "=== 设置 webhook ==="
+          curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/setWebhook" \
+            -H "Content-Type: application/json" \
+            -d "{\"url\":\"${HOOK_URL}\",\"drop_pending_updates\":false}"
+          echo ""
+          echo "=== 查询 webhook 状态 ==="
+          curl -s "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo"
+          echo ""
+          echo "=== Bot 信息 ==="
+          curl -s "https://api.telegram.org/bot${BOT_TOKEN}/getMe"
+          echo ""
