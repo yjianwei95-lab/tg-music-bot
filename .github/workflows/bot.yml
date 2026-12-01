@@ -1,0 +1,44 @@
+name: TG Music Bot
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: tg-music-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 恢复 bots 状态（offset / 会话）
+      - name: Restore state
+        uses: actions/cache@v4
+        with:
+          path: |
+            .bot-offset
+            .bot-sessions
+          key: bot-state-v1
+
+      - name: Run bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: node actions-bot.js
+
+      # 保存状态供下次运行
+      - name: Save state
+        uses: actions/cache@v4
+        with:
+          path: |
+            .bot-offset
+            .bot-sessions
+          key: bot-state-v1
