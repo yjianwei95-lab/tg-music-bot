@@ -8,6 +8,7 @@ const http = require('http')
 
 const TOKEN = process.env.BOT_TOKEN
 const GH_TOKEN = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
+const PAT = process.env.PAT || GH_TOKEN // 自触发需要 workflow 权限，优先用 PAT
 const REPO = process.env.GITHUB_REPOSITORY
 const API = `https://api.telegram.org/bot${TOKEN}`
 const GH_API = 'https://api.github.com'
@@ -237,6 +238,25 @@ async function handleCallback(cb, state) {
   diag.ok = true
   await saveDiag()
   log('本次运行完成')
+
+  // 自触发下一轮：规避 GitHub 对 schedule 的延迟/暂停。带最小间隔控制，防止额度爆炸。
+  try {
+    const last = state.data.lastRun || 0
+    const now = Date.now()
+    if (now - last > 40000) {
+      state.data.lastRun = now
+      await saveState(state.data, state.sha)
+      await request(`${GH_API}/repos/${REPO}/actions/workflows/bot.yml/dispatches`, {
+        method: 'POST',
+        headers: { Authorization: `token ${PAT}`, Accept: 'application/vnd.github+json', 'User-Agent': 'tg-music-bot' },
+        json: { ref: 'main' },
+        timeout: 20000,
+      })
+      log('已自触发下一轮')
+    } else {
+      log('距上次<40s，跳过自触发')
+    }
+  } catch (e) { log('自触发失败', e.message) }
 })().catch(async (e) => {
   log('运行失败:', e.message)
   diag.ok = false
