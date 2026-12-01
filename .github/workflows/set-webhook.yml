@@ -3,23 +3,43 @@ name: Set Telegram Webhook
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   setup:
     runs-on: ubuntu-latest
     steps:
-      - name: Set webhook to Cloudflare Worker
+      - uses: actions/checkout@v4
+      - name: Set webhook and save result
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           HOOK_URL: https://tg-music-bot-live.yjianwei-music.workers.dev/webhook
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "=== 设置 webhook ==="
-          curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/setWebhook" \
+          SET_RESULT=$(curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/setWebhook" \
             -H "Content-Type: application/json" \
-            -d "{\"url\":\"${HOOK_URL}\",\"drop_pending_updates\":false}"
-          echo ""
+            -d "{\"url\":\"${HOOK_URL}\",\"drop_pending_updates\":false}")
+          echo "$SET_RESULT"
           echo "=== 查询 webhook 状态 ==="
-          curl -s "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo"
-          echo ""
+          INFO=$(curl -s "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo")
+          echo "$INFO"
           echo "=== Bot 信息 ==="
-          curl -s "https://api.telegram.org/bot${BOT_TOKEN}/getMe"
-          echo ""
+          ME=$(curl -s "https://api.telegram.org/bot${BOT_TOKEN}/getMe")
+          echo "$ME"
+
+          # 写回仓库文件
+          cat > webhook-status.json <<EOF
+          {
+            "setWebhook": $SET_RESULT,
+            "getWebhookInfo": $INFO,
+            "getMe": $ME,
+            "time": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add webhook-status.json
+          git commit -m "webhook status" || echo "no changes"
+          git push || echo "push failed"
