@@ -1,0 +1,56 @@
+name: Test Song Selection E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      chat_id:
+        description: '测试 chat_id'
+        required: false
+        default: '8456262466'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulate search then select
+        env:
+          CHAT_ID: ${{ github.event.inputs.chat_id }}
+          HOOK_URL: https://tg-music-bot-live.yjianwei-music.workers.dev/webhook
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CHAT=${CHAT_ID}
+          NOW=$(date +%s)
+
+          echo "=== 1. 模拟发歌名搜索 ==="
+          MSG_UPDATE=$(cat <<EOF
+          {"update_id":900001001,"message":{"message_id":900001001,"from":{"id":${CHAT},"is_bot":false,"first_name":"Test"},"chat":{"id":${CHAT},"type":"private"},"date":${NOW},"text":"海阔天空"}}
+          EOF
+          )
+          curl -s --max-time 30 -X POST "$HOOK_URL" -H "Content-Type: application/json" -d "$MSG_UPDATE" -w "\n[search HTTP %{http_code}]\n"
+
+          echo "=== 等待搜索处理完成 ==="
+          sleep 8
+
+          echo "=== 2. 模拟点第1首（callback_data=s:0）==="
+          CB_UPDATE=$(cat <<EOF
+          {"update_id":900001002,"callback_query":{"id":"900001002","from":{"id":${CHAT},"is_bot":false,"first_name":"Test"},"data":"s:0","message":{"message_id":900001001,"from":{"id":9100118268,"is_bot":true,"first_name":"bot"},"chat":{"id":${CHAT},"type":"private"},"date":${NOW},"text":"搜索结果"}}}
+          EOF
+          )
+          curl -s --max-time 30 -X POST "$HOOK_URL" -H "Content-Type: application/json" -d "$CB_UPDATE" -w "\n[select HTTP %{http_code}]\n"
+
+          echo "=== 等待解析+发送 ==="
+          sleep 12
+
+          echo "=== 3. 查最近消息确认 sendAudio ==="
+          curl -s "https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=-5&limit=5" > result.json
+          cat result.json
+
+          git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
+          git add result.json
+          git commit -m "select e2e result" || echo "no changes"
+          git push || echo "push failed"
