@@ -46,8 +46,13 @@ function request(url, options = {}) {
   })
 }
 
-const tg = (method, payload) =>
-  request(`${API}/${method}`, { method: 'POST', json: payload || {}, timeout: 25000 })
+const tg = async (method, payload) => {
+  const r = await request(`${API}/${method}`, { method: 'POST', json: payload || {}, timeout: 25000 })
+  if (method === 'sendMessage' || method === 'editMessageText') {
+    log(`${method} -> ok=${r && r.ok}${r && r.description ? ' desc=' + r.description : ''} chat=${payload && payload.chat_id || ''}`)
+  }
+  return r
+}
 
 const ghHeaders = () => ({
   Authorization: `token ${GH_TOKEN}`,
@@ -195,8 +200,13 @@ async function handleCallback(cb, state) {
 
   for (const u of list) {
     try {
-      if (u.message) await handleMessage(u.message, state)
-      else if (u.callback_query) await handleCallback(u.callback_query, state)
+      if (u.message) {
+        log(`收到消息 chat=${u.message.chat.id} text=${JSON.stringify(u.message.text || '')}`)
+        await handleMessage(u.message, state)
+      } else if (u.callback_query) {
+        log(`收到回调 data=${u.callback_query.data}`)
+        await handleCallback(u.callback_query, state)
+      }
     } catch (e) { log('处理更新失败', e.message) }
     state.data.offset = Math.max(state.data.offset || 0, u.update_id + 1)
   }
