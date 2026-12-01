@@ -1,0 +1,55 @@
+name: Test Audio Send V2
+
+on:
+  workflow_dispatch:
+    inputs:
+      chat_id:
+        description: '测试 chat_id'
+        required: false
+        default: '8456262466'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test sendAudio with encoded URL
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ github.event.inputs.chat_id }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # 先拿直链
+          RAW=$(curl -s --max-time 25 "https://a6f1e0516773f4d59.app.workbuddy.host/api/url?name=%E6%B5%B7%E9%98%94%E5%A4%A9%E7%A9%BA&singer=Beyond&sharecode=FXDKTTSSVH" | python3 -c "import sys,json; print(json.load(sys.stdin).get('url',''))")
+          echo "原始URL: ${RAW:0:120}"
+
+          # 编码 URL（中文转 %XX）
+          ENC=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=':/?=&%'))" "$RAW")
+          echo "编码URL: ${ENC:0:120}"
+
+          # 测试1: 原始URL sendAudio
+          echo "=== 测试1: 原始URL ==="
+          R1=$(curl -s --max-time 40 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendAudio" \
+            -H "Content-Type: application/json" \
+            -d "{\"chat_id\":${CHAT_ID},\"audio\":\"${RAW}\",\"title\":\"海阔天空\",\"performer\":\"Beyond\"}")
+          echo "$R1" | head -c 400
+          echo ""
+
+          # 测试2: 编码URL sendAudio
+          echo "=== 测试2: 编码URL ==="
+          R2=$(curl -s --max-time 40 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendAudio" \
+            -H "Content-Type: application/json" \
+            -d "{\"chat_id\":${CHAT_ID},\"audio\":\"${ENC}\",\"title\":\"海阔天空\",\"performer\":\"Beyond\"}")
+          echo "$R2" | head -c 400
+          echo ""
+
+          cat > audio2-result.json <<EOF
+          {"raw": $R1, "encoded": $R2, "time": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+          EOF
+          git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
+          git add audio2-result.json
+          git commit -m "audio url encoding test" || echo "no changes"
+          git push || echo "push failed"
