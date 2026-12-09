@@ -25,8 +25,9 @@ jobs:
         run: |
           set -e
           echo "=== 1. 搜索并解析直链 ==="
-          URL_JSON=$(curl -s "$CLOUD/api/url?name=%E8%87%AA%E7%94%B1%E9%A3%9E%E7%BF%94&singer=%E5%87%A4%E5%87%B0%E4%BC%A0%E5%A5%87&sharecode=$SHARE")
+          URL_JSON=$(curl -s "$CLOUD/api/url?name=%E5%A4%9A%E5%B9%B4%E4%BB%A5%E5%90%8E%E7%9A%84%E6%88%91&singer=%E6%9D%8E%E8%8B%B1&id=2737408494&sharecode=$SHARE")
           echo "解析结果: $URL_JSON"
+          echo "$URL_JSON" | python3 -c "import sys,json;d=json.load(sys.stdin);print('source=',d.get('source'),'singer=',d.get('singer'),'song=',d.get('songName'))"
           REAL=$(echo "$URL_JSON" | python3 -c "import sys,json;print(json.load(sys.stdin).get('url',''))")
           echo "=== 2. 下载音频 ==="
           PROXY="$CLOUD/api/audio?u=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$REAL")&sharecode=$SHARE"
@@ -35,15 +36,14 @@ jobs:
           echo "=== 3. multipart 上传（模拟 Worker 新逻辑）==="
           echo "先发歌曲信息文本"
           curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
-            -d "chat_id=${CHAT_ID}" --data-urlencode "text=🎵 自由飞翔
-          👤 凤凰传奇
-          💿 吉祥如意" | python3 -c "import sys,json;d=json.load(sys.stdin);print('sendMessage ok=',d.get('ok'))"
-          echo "上传音频，filename=自由飞翔 - 凤凰传奇.mp3"
+            -d "chat_id=${CHAT_ID}" --data-urlencode "text=🎵 多年以后的我
+          👤 李英" | python3 -c "import sys,json;d=json.load(sys.stdin);print('sendMessage ok=',d.get('ok'))"
+          echo "上传音频，filename=多年以后的我 - 李英.mp3"
           curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendAudio" \
             -F "chat_id=${CHAT_ID}" \
-            -F "audio=@song.mp3;filename=自由飞翔 - 凤凰传奇.mp3" \
-            -F "title=自由飞翔" \
-            -F "performer=凤凰传奇" > audio_result.json
+            -F "audio=@song.mp3;filename=多年以后的我 - 李英.mp3" \
+            -F "title=多年以后的我" \
+            -F "performer=李英" > audio_result.json
           python3 -c "
           import json
           d=json.load(open('audio_result.json'))
